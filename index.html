@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>피트니스 &amp; 걸음수 운동 카운터</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <!-- Google Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.15;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(71, 85, 105, 0.6);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.8);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pt-1 pb-6 selection:bg-indigo-500 selection:text-white">
+
+    <div class="max-w-xl mx-auto px-2 space-y-1.5">
+        <!-- Toast Notification Container -->
+        <div id="toast-container" class="fixed top-2 right-2 z-50 flex flex-col gap-1 pointer-events-none"></div>
+
+        <!-- Custom Confirmation Modal Dialog -->
+        <div id="confirm-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm hidden transition-opacity">
+            <div class="glass-card rounded-xl p-3 max-w-xs w-11/12 shadow-2xl space-y-2 border border-slate-700/80">
+                <div class="flex items-center gap-2 text-amber-400">
+                    <i class="fa-solid fa-circle-question text-base"></i>
+                    <h3 id="modal-title" class="text-xs font-bold text-white tracking-wide">초기화 확인</h3>
+                </div>
+                <p id="modal-message" class="text-[11px] text-slate-300 leading-relaxed">진행 중인 측정 및 기록 데이터를 초기화하시겠습니까?</p>
+                <div class="flex justify-end gap-1.5 pt-1">
+                    <button id="modal-cancel-btn" class="px-2.5 py-0.5 rounded text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition active:scale-95">아니오</button>
+                    <button id="modal-confirm-btn" class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-rose-600 hover:bg-rose-500 text-white transition shadow-sm active:scale-95">예 (초기화)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step Counter & Timer Section -->
+        <section class="glass-card rounded-lg p-2 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between border-b border-slate-800/80 pb-1">
+                <h2 class="text-xs font-bold text-white flex items-center gap-1">
+                    <i class="fa-solid fa-stopwatch text-indigo-400 text-xs"></i> 걸음 수 &amp; 실시간 타이머
+                </h2>
+                <button onclick="resetStepTracker()" class="text-[10px] text-slate-400 hover:text-rose-400 transition flex items-center gap-1 bg-slate-800/80 px-1.5 py-0.2 rounded border border-slate-700 active:scale-95">
+                    <i class="fa-solid fa-rotate-left text-[9px]"></i> 리셋
+                </button>
+            </div>
+
+            <!-- Settings & Start/Finish Controls -->
+            <div class="grid grid-cols-3 gap-1">
+                <!-- Start Step Input Box -->
+                <div class="bg-slate-900/60 p-1.5 rounded-md border border-slate-800 space-y-0.5">
+                    <label class="text-[10px] font-semibold text-slate-300 block" for="start-steps-input">시작 걸음</label>
+                    <input type="number" id="start-steps-input" min="0" placeholder="예: 1200" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-xs text-white font-mono focus:outline-none focus:border-indigo-500 transition">
+                </div>
+
+                <!-- Finish Step Input Box -->
+                <div class="bg-slate-900/60 p-1.5 rounded-md border border-slate-800 space-y-0.5">
+                    <label class="text-[10px] font-semibold text-slate-300 block" for="finish-steps-input">도착 걸음</label>
+                    <input type="number" id="finish-steps-input" min="0" placeholder="예: 4500" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-500 transition">
+                </div>
+
+                <!-- Target SPM Input Box -->
+                <div class="bg-slate-900/60 p-1.5 rounded-md border border-slate-800 space-y-0.5">
+                    <label class="text-[10px] font-semibold text-slate-300 block" for="target-spm-input">분당 걸음수</label>
+                    <div class="flex items-center gap-0.5">
+                        <input type="number" id="target-spm-input" min="1" value="90" placeholder="90" class="w-full bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-xs text-white font-mono focus:outline-none focus:border-cyan-500 transition">
+                        <span class="text-[10px] text-slate-400 whitespace-nowrap">/분</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-1 pt-0.5">
+                <button id="start-btn" onclick="handleStart()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-1 px-1.5 rounded text-xs transition active:scale-95 flex items-center justify-center gap-1 shadow-sm">
+                    <i class="fa-solid fa-play text-[9px]"></i> 출발
+                </button>
+                <button id="finish-btn" onclick="handleFinish()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1 px-1.5 rounded text-xs transition active:scale-95 flex items-center justify-center gap-1 shadow-sm">
+                    <i class="fa-solid fa-flag-checkered text-[9px]"></i> 도착 완료
+                </button>
+                <button id="lapse-btn" onclick="handleLapse()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-bold py-1 px-1.5 rounded text-xs transition active:scale-95 flex items-center justify-center gap-1 shadow-sm">
+                    <i class="fa-solid fa-flag text-[9px]"></i> Lapse
+                </button>
+            </div>
+
+            <!-- Step Calculation Results Banner -->
+            <div class="bg-gradient-to-r from-slate-900 via-indigo-950/50 to-slate-900 p-2 rounded-md border border-indigo-500/20 space-y-1.5">
+                <div class="grid grid-cols-2 gap-1.5 text-center">
+                    <div class="bg-slate-950/60 p-1 rounded border border-slate-800">
+                        <div class="text-[10px] text-slate-400 flex items-center justify-center gap-1">
+                            실시간 경과 시간 <span id="timer-dot" class="w-1.5 h-1.5 rounded-full bg-slate-600"></span>
+                        </div>
+                        <div id="elapsed-time-val" class="text-xs font-extrabold text-amber-400 font-mono leading-tight mt-0.2">00초</div>
+                    </div>
+                    <div class="bg-slate-950/60 p-1 rounded border border-slate-800">
+                        <div class="text-[10px] text-slate-400">설정 기준 분당 걸음</div>
+                        <div id="spm-val" class="text-xs font-extrabold text-cyan-400 font-mono leading-tight mt-0.2">90 걸음/분</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5 text-center pt-0.5 border-t border-slate-800/80">
+                    <div class="bg-slate-900/80 p-1.5 rounded border border-indigo-500/30">
+                        <div class="text-[10px] text-indigo-300 font-medium">총 걸음수 (0부터)</div>
+                        <div id="total-steps-val" class="text-xs font-extrabold text-white font-mono leading-tight mt-0.2">0 걸음</div>
+                    </div>
+                    <div class="bg-slate-900/80 p-1.5 rounded border border-emerald-500/30">
+                        <div class="text-[10px] text-emerald-300 font-medium">손목 걸음수 (도착-시작)</div>
+                        <div id="wrist-steps-val" class="text-xs font-extrabold text-emerald-400 font-mono leading-tight mt-0.2">0 걸음</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lapsed Time Records Section -->
+            <div id="laps-container" class="space-y-1 pt-0.5">
+                <div class="flex items-center justify-between text-[11px] text-slate-400 px-0.5 font-semibold">
+                    <span><i class="fa-solid fa-list-ol text-amber-400 mr-1"></i>구간 기록 (Lapsed Times)</span>
+                    <span id="lapse-count-badge" class="font-mono text-[10px]">0개 기록</span>
+                </div>
+                <div id="laps-list" class="space-y-0.5 max-h-32 overflow-y-auto pr-0.5">
+                    <div id="no-laps-msg" class="text-center py-1.5 text-[11px] text-slate-500 bg-slate-950/40 rounded border border-slate-850">
+                        출발 후 Lapse 버튼을 누르면 구간별 걸음 수가 기록됩니다.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Custom Workout Counters Section -->
+        <section class="glass-card rounded-lg p-2 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between border-b border-slate-800/80 pb-1">
+                <h2 class="text-xs font-bold text-white flex items-center gap-1">
+                    <i class="fa-solid fa-dumbbell text-purple-400 text-xs"></i> 맞춤 운동 카운터
+                </h2>
+                <button onclick="addNewExercise()" class="bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-bold px-2 py-0.5 rounded transition flex items-center gap-1 shadow-sm active:scale-95">
+                    <i class="fa-solid fa-plus text-[9px]"></i> 운동유형 추가
+                </button>
+            </div>
+            <div id="exercise-list" class="space-y-1.5"></div>
+        </section>
+
+        <!-- Overall Summary and Logs Section -->
+        <section class="glass-card rounded-lg p-2 shadow-sm space-y-1.5">
+            <div class="flex items-center justify-between border-b border-slate-800/80 pb-1">
+                <h2 class="text-xs font-bold text-white flex items-center gap-1">
+                    <i class="fa-solid fa-clipboard-list text-emerald-400 text-xs"></i> 전체 결과 및 누적 기록
+                </h2>
+                <button onclick="clearHistory()" class="text-[10px] text-slate-400 hover:text-rose-400 transition flex items-center gap-1 bg-slate-800/50 hover:bg-slate-800 px-1.5 py-0.2 rounded border border-slate-700/50">
+                    <i class="fa-solid fa-trash-can text-[9px]"></i> 전체 삭제
+                </button>
+            </div>
+
+            <!-- Aggregate Metric Stats Summary Banner -->
+            <div class="bg-gradient-to-br from-slate-900 via-indigo-950/40 to-slate-900 p-2 rounded-lg border border-indigo-500/20 space-y-1.5">
+                <div class="flex items-center justify-between border-b border-indigo-500/20 pb-0.5">
+                    <span class="text-[11px] font-bold text-indigo-200 flex items-center gap-1">
+                        <i class="fa-solid fa-chart-pie text-amber-400 text-xs"></i> 운동 총합 및 누적 요약
+                    </span>
+                    <span class="text-[10px] text-slate-400 font-mono" id="total-summary-count-badge">총 0개 기록</span>
+                </div>
+
+                <!-- Aggregate Metric Stats Bar -->
+                <div class="grid grid-cols-3 gap-1 text-center">
+                    <div class="bg-slate-900/80 p-1 rounded border border-indigo-500/20">
+                        <div class="text-[10px] text-indigo-300 font-medium">총 소요시간</div>
+                        <div id="top-total-time" class="text-xs font-extrabold text-amber-300 font-mono leading-tight mt-0.2">0초</div>
+                    </div>
+                    <div class="bg-slate-900/80 p-1 rounded border border-indigo-500/20">
+                        <div class="text-[10px] text-cyan-300 font-medium">총 누적 걸음</div>
+                        <div id="top-total-steps" class="text-xs font-extrabold text-cyan-300 font-mono leading-tight mt-0.2">0 걸음</div>
+                    </div>
+                    <div class="bg-slate-900/80 p-1 rounded border border-indigo-500/20">
+                        <div class="text-[10px] text-emerald-300 font-medium">운동 횟수</div>
+                        <div id="top-total-reps" class="text-xs font-extrabold text-emerald-300 font-mono leading-tight mt-0.2">0 회</div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Workout Types Breakdown Badges -->
+                <div class="pt-0.5">
+                    <div class="text-[10px] font-semibold text-slate-400 mb-1">운동유형별 합계:</div>
+                    <div id="top-exercise-breakdown" class="flex flex-wrap gap-1"></div>
+                </div>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="flex gap-1 text-[11px]">
+                <button id="filter-all" onclick="filterLogs('all')" class="px-2 py-0.5 rounded bg-indigo-600 text-white font-medium transition">전체</button>
+                <button id="filter-steps" onclick="filterLogs('steps')" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium transition">타이머/걸음</button>
+                <button id="filter-workout" onclick="filterLogs('workout')" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium transition">운동 카운트</button>
+            </div>
+
+            <!-- Log Entries Container -->
+            <div id="history-logs" class="space-y-1 max-h-40 overflow-y-auto pr-0.5"></div>
+        </section>
+    </div>
+
+    <script>
+        let startTime = null;
+        let finishTime = null;
+        let liveTimerInterval = null;
+        let activeFilter = 'all';
+        let draggedItemIndex = null;
+
+        // Array to store laps
+        let laps = [];
+        let lastLapseTotalSec = 0;
+        let lastLapseTotalSteps = 0;
+
+        // Default exercises list
+        let exercises = [
+            { id: 'ex_1', name: '팔굽혀펴기', count: 0, buttons: [5, 10, 20] },
+            { id: 'ex_2', name: '악력기', count: 0, buttons: [20, 50, 100] }
+        ];
+
+        let logs = [];
+
+        function formatTime(dateObj) {
+            if (!dateObj) return '--:--:--';
+            return dateObj.toTimeString().split(' ')[0];
+        }
+
+        function formatDate(dateObj) {
+            return `${dateObj.getFullYear()}.${String(dateObj.getMonth() + 1).padStart(2, '0')}.${String(dateObj.getDate()).padStart(2, '0')}`;
+        }
+
+        function formatDuration(totalSeconds) {
+            if (isNaN(totalSeconds) || totalSeconds <= 0) return '0초';
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            let parts = [];
+            if (hours > 0) parts.push(`${hours}시간`);
+            if (minutes > 0) parts.push(`${minutes}분`);
+            if (seconds > 0 || parts.length === 0) parts.push(`${seconds}초`);
+            return parts.join(' ');
+        }
+
+        function getTargetSPM() {
+            const spmInput = document.getElementById('target-spm-input');
+            const val = parseFloat(spmInput?.value);
+            return (isNaN(val) || val <= 0) ? 90 : val;
+        }
+
+        function showConfirmModal(message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            const msgEl = document.getElementById('modal-message');
+            const cancelBtn = document.getElementById('modal-cancel-btn');
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+
+            if (!modal || !msgEl || !cancelBtn || !confirmBtn) {
+                if (onConfirm) onConfirm();
+                return;
+            }
+
+            msgEl.innerHTML = message;
+            modal.classList.remove('hidden');
+
+            const handleCancel = () => {
+                modal.classList.add('hidden');
+                cleanup();
+            };
+
+            const handleConfirm = () => {
+                modal.classList.add('hidden');
+                cleanup();
+                if (onConfirm) onConfirm();
+            };
+
+            const cleanup = () => {
+                cancelBtn.removeEventListener('click', handleCancel);
+                confirmBtn.removeEventListener('click', handleConfirm);
+            };
+
+            cancelBtn.addEventListener('click', handleCancel);
+            confirmBtn.addEventListener('click', handleConfirm);
+        }
+
+        function showToast(message, type = 'info') {
+            const toastContainer = document.getElementById('toast-container');
+            if (!toastContainer) return;
+            const toast = document.createElement('div');
+
+            let bgClass = 'bg-slate-800 border-slate-600 text-white';
+            if (type === 'success') bgClass = 'bg-emerald-950/90 border-emerald-500 text-emerald-100';
+            if (type === 'warning') bgClass = 'bg-amber-950/90 border-amber-500 text-amber-100';
+            if (type === 'info') bgClass = 'bg-indigo-950/90 border-indigo-500 text-indigo-100';
+
+            toast.className = `px-3 py-1.5 rounded-lg border shadow-xl text-xs font-medium flex items-center gap-1.5 transform transition-all duration-300 translate-y-[-10px] opacity-0 pointer-events-auto ${bgClass}`;
+            toast.innerHTML = `<span>${message}</span>`;
+
+            toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-[-10px]', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 2200);
+        }
+
+        function saveStateToStorage() {
+            try {
+                const appState = {
+                    startTime: startTime ? startTime.getTime() : null,
+                    finishTime: finishTime ? finishTime.getTime() : null,
+                    startSteps: document.getElementById('start-steps-input')?.value || '',
+                    finishSteps: document.getElementById('finish-steps-input')?.value || '',
+                    targetSPM: document.getElementById('target-spm-input')?.value || '90',
+                    totalStepsVal: document.getElementById('total-steps-val')?.innerText || '0 걸음',
+                    wristStepsVal: document.getElementById('wrist-steps-val')?.innerText || '0 걸음',
+                    elapsedTimeVal: document.getElementById('elapsed-time-val')?.innerText || '00초',
+                    exercises: exercises,
+                    logs: logs,
+                    laps: laps,
+                    lastLapseTotalSec: lastLapseTotalSec,
+                    lastLapseTotalSteps: lastLapseTotalSteps
+                };
+                localStorage.setItem('fitness_app_state', JSON.stringify(appState));
+            } catch (e) {
+                console.error('Storage save error:', e);
+            }
+        }
+
+        function loadStateFromStorage() {
+            try {
+                const raw = localStorage.getItem('fitness_app_state');
+                if (!raw) return;
+                const state = JSON.parse(raw);
+
+                if (state.exercises && Array.isArray(state.exercises)) {
+                    exercises = state.exercises;
+                }
+                if (state.logs && Array.isArray(state.logs)) {
+                    logs = state.logs;
+                }
+                if (state.laps && Array.isArray(state.laps)) {
+                    laps = state.laps;
+                }
+                if (state.lastLapseTotalSec !== undefined) {
+                    lastLapseTotalSec = state.lastLapseTotalSec;
+                }
+                if (state.lastLapseTotalSteps !== undefined) {
+                    lastLapseTotalSteps = state.lastLapseTotalSteps;
+                }
+                if (state.startSteps !== undefined) {
+                    const el = document.getElementById('start-steps-input');
+                    if (el) el.value = state.startSteps;
+                }
+                if (state.finishSteps !== undefined) {
+                    const el = document.getElementById('finish-steps-input');
+                    if (el) el.value = state.finishSteps;
+                }
+                if (state.targetSPM !== undefined) {
+                    const el = document.getElementById('target-spm-input');
+                    if (el) el.value = state.targetSPM;
+                }
+                if (state.totalStepsVal) {
+                    const el = document.getElementById('total-steps-val');
+                    if (el) el.innerText = state.totalStepsVal;
+                }
+                if (state.wristStepsVal) {
+                    const el = document.getElementById('wrist-steps-val');
+                    if (el) el.innerText = state.wristStepsVal;
+                }
+                if (state.elapsedTimeVal) {
+                    const el = document.getElementById('elapsed-time-val');
+                    if (el) el.innerText = state.elapsedTimeVal;
+                }
+
+                if (state.startTime) {
+                    startTime = new Date(state.startTime);
+                    if (state.finishTime) {
+                        finishTime = new Date(state.finishTime);
+                    } else {
+                        if (liveTimerInterval) clearInterval(liveTimerInterval);
+                        const dot = document.getElementById('timer-dot');
+                        if (dot) dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping";
+                        liveTimerInterval = setInterval(updateLiveTimer, 1000);
+                    }
+                    updateLiveTimer();
+                }
+                renderLaps();
+            } catch (e) {
+                console.error('Storage restore error:', e);
+            }
+        }
+
+        window.handleStart = function() {
+            startTime = new Date();
+            finishTime = null;
+            laps = [];
+            lastLapseTotalSec = 0;
+            lastLapseTotalSteps = 0;
+
+            const finishInput = document.getElementById('finish-steps-input');
+            if (finishInput) finishInput.value = '';
+
+            const spm = getTargetSPM();
+            showToast(`출발! (분당 ${spm}걸음 기준 실시간 계산 시작)`, 'success');
+
+            if (liveTimerInterval) clearInterval(liveTimerInterval);
+            const dot = document.getElementById('timer-dot');
+            if (dot) dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping";
+
+            liveTimerInterval = setInterval(updateLiveTimer, 1000);
+            updateLiveTimer();
+            renderLaps();
+            saveStateToStorage();
+        };
+
+        window.handleFinish = function() {
+            if (!startTime) {
+                showToast('먼저 출발 버튼을 클릭해주세요.', 'warning');
+                return;
+            }
+
+            finishTime = new Date();
+            if (liveTimerInterval) clearInterval(liveTimerInterval);
+
+            const dot = document.getElementById('timer-dot');
+            if (dot) dot.className = "w-1.5 h-1.5 rounded-full bg-indigo-400";
+
+            const finishInput = document.getElementById('finish-steps-input');
+            if (finishInput && !finishInput.value) {
+                const startVal = parseInt(document.getElementById('start-steps-input')?.value) || 0;
+                const spm = getTargetSPM();
+                const sec = Math.floor((finishTime - startTime) / 1000);
+                const calcSteps = Math.floor(sec * (spm / 60));
+                finishInput.value = startVal + calcSteps;
+            }
+
+            showToast('도착 완료! 실시간 기록이 누적 저장되었습니다.', 'success');
+
+            finalizeStepSessionLog();
+            updateLiveTimer();
+
+            saveStateToStorage();
+            renderLogs();
+        };
+
+        window.handleLapse = function() {
+            if (!startTime) {
+                showToast('측정이 진행 중일 때 Lapse(랩)를 기록할 수 있습니다.', 'warning');
+                return;
+            }
+
+            const now = finishTime || new Date();
+            const diffMs = Math.max(0, now - startTime);
+            const totalSec = Math.floor(diffMs / 1000);
+            const lapSec = Math.max(0, totalSec - lastLapseTotalSec);
+            lastLapseTotalSec = totalSec;
+
+            const spm = getTargetSPM();
+            const totalSteps = Math.floor(totalSec * (spm / 60));
+            const lapSteps = Math.max(0, totalSteps - lastLapseTotalSteps);
+            lastLapseTotalSteps = totalSteps;
+
+            const lapObj = {
+                lapNum: laps.length + 1,
+                lapDurationSec: lapSec,
+                lapSteps: lapSteps,
+                spmRate: spm,
+                recordedAt: formatTime(now)
+            };
+
+            laps.unshift(lapObj);
+            renderLaps();
+            saveStateToStorage();
+            showToast(`Lap ${lapObj.lapNum} 기록: +${lapSteps.toLocaleString()}걸음 (${formatDuration(lapSec)})`, 'info');
+        };
+
+        function renderLaps() {
+            const listEl = document.getElementById('laps-list');
+            const badgeEl = document.getElementById('lapse-count-badge');
+            if (!listEl) return;
+
+            if (badgeEl) badgeEl.innerText = `${laps.length}개 기록`;
+
+            if (laps.length === 0) {
+                listEl.innerHTML = `
+                    <div id="no-laps-msg" class="text-center py-1.5 text-[11px] text-slate-500 bg-slate-950/40 rounded border border-slate-850">
+                        출발 후 Lapse 버튼을 누르면 구간별 걸음 수가 기록됩니다.
+                    </div>`;
+                return;
+            }
+
+            listEl.innerHTML = '';
+            laps.forEach(lap => {
+                const row = document.createElement('div');
+                row.className = "bg-slate-900/90 border border-slate-800 p-1 rounded text-[11px] flex justify-between items-center font-mono";
+                row.innerHTML = `
+                    <div class="flex items-center gap-1.5">
+                        <span class="bg-amber-500/20 text-amber-300 font-bold px-1 rounded text-[10px]">Lap ${lap.lapNum}</span>
+                        <span class="text-slate-300 font-semibold">${formatDuration(lap.lapDurationSec)}</span>
+                        <span class="text-cyan-400 text-[10px]">(${lap.spmRate} SPM)</span>
+                    </div>
+                    <div class="text-right text-[11px] text-emerald-300 font-bold">
+                        구간 ${lap.lapSteps.toLocaleString()} 걸음
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        function updateLiveTimer() {
+            const spm = getTargetSPM();
+            const spmEl = document.getElementById('spm-val');
+            if (spmEl) spmEl.innerText = `${spm} 걸음/분`;
+
+            if (!startTime) {
+                calculateSteps(0);
+                return;
+            }
+
+            const now = finishTime || new Date();
+            const diffMs = Math.max(0, now - startTime);
+            const diffSecTotal = Math.floor(diffMs / 1000);
+
+            const minutes = Math.floor(diffSecTotal / 60);
+            const seconds = diffSecTotal % 60;
+            const hours = Math.floor(minutes / 60);
+
+            let timeFormatted = '';
+            if (hours > 0) {
+                timeFormatted = `${hours}시간 ${minutes % 60}분 ${seconds}초`;
+            } else if (minutes > 0) {
+                timeFormatted = `${minutes}분 ${seconds}초`;
+            } else {
+                timeFormatted = `${seconds}초`;
+            }
+
+            document.getElementById('elapsed-time-val').innerText = timeFormatted;
+            calculateSteps(diffSecTotal);
+            autoSyncLiveStepLog(diffSecTotal);
+        }
+
+        function calculateSteps(diffSecTotal) {
+            const startValStr = document.getElementById('start-steps-input')?.value;
+            const finishValStr = document.getElementById('finish-steps-input')?.value;
+
+            const startVal = parseInt(startValStr) || 0;
+            const finishVal = parseInt(finishValStr);
+            const spm = getTargetSPM();
+
+            const sec = (diffSecTotal !== undefined) ? diffSecTotal : (startTime ? Math.floor(Math.max(0, (finishTime || new Date()) - startTime) / 1000) : 0);
+
+            const totalSteps = startTime ? Math.floor(sec * (spm / 60)) : 0;
+
+            let wristSteps = 0;
+            if (!isNaN(finishVal) && finishVal >= startVal) {
+                wristSteps = finishVal - startVal;
+            } else {
+                wristSteps = startVal + totalSteps;
+            }
+
+            const totalStepsEl = document.getElementById('total-steps-val');
+            if (totalStepsEl) {
+                totalStepsEl.innerText = `${totalSteps.toLocaleString()} 걸음`;
+            }
+
+            const wristStepsEl = document.getElementById('wrist-steps-val');
+            if (wristStepsEl) {
+                wristStepsEl.innerText = `${wristSteps.toLocaleString()} 걸음`;
+            }
+        }
+
+        function autoSyncLiveStepLog(durationSeconds) {
+            if (!startTime) return;
+
+            const startValStr = document.getElementById('start-steps-input')?.value;
+            const finishValStr = document.getElementById('finish-steps-input')?.value;
+            const startSteps = parseInt(startValStr) || 0;
+            const finishSteps = parseInt(finishValStr);
+            const spm = getTargetSPM();
+            const totalSteps = Math.floor((durationSeconds || 0) * (spm / 60));
+            
+            let wristSteps = (!isNaN(finishSteps) && finishSteps >= startSteps) ? (finishSteps - startSteps) : (startSteps + totalSteps);
+
+            const startT = formatTime(startTime);
+            const finishT = finishTime ? formatTime(finishTime) : '진행중';
+            const elapsedTimeText = document.getElementById('elapsed-time-val').innerText;
+            const dateStr = formatDate(new Date());
+
+            const prevCumulativeSec = getCumulativeStepTimeSeconds('step_active_log');
+            const currentTotalCumSec = prevCumulativeSec + (durationSeconds || 0);
+            const cumTimeStr = formatDuration(currentTotalCumSec);
+
+            const logText = `걸음/타이머: ${dateStr} (${startT} ~ ${finishT} / 소요: ${elapsedTimeText}) [총 ${totalSteps.toLocaleString()}걸음 / 손목: ${wristSteps.toLocaleString()}걸음] (${spm} SPM) [누적시간: ${cumTimeStr}]`;
+
+            let existingIndex = logs.findIndex(l => l.id === 'step_active_log');
+            if (existingIndex !== -1) {
+                logs[existingIndex].text = logText;
+                logs[existingIndex].seconds = durationSeconds || 0;
+                logs[existingIndex].steps = totalSteps;
+            } else {
+                logs.unshift({
+                    id: 'step_active_log',
+                    type: 'steps',
+                    date: dateStr,
+                    text: logText,
+                    seconds: durationSeconds || 0,
+                    steps: totalSteps
+                });
+            }
+
+            saveStateToStorage();
+            renderLogs();
+        }
+
+        function finalizeStepSessionLog() {
+            let activeIndex = logs.findIndex(l => l.id === 'step_active_log');
+            if (activeIndex !== -1) {
+                logs[activeIndex].id = 'step_done_' + Date.now();
+            }
+        }
+
+        function getCumulativeStepTimeSeconds(excludeId = null) {
+            let totalSec = 0;
+            logs.forEach(l => {
+                if (l.type === 'steps' && l.seconds && l.id !== excludeId) {
+                    totalSec += parseInt(l.seconds) || 0;
+                }
+            });
+            return totalSec;
+        }
+
+        window.resetStepTracker = function() {
+            showConfirmModal('진행 중인 타이머, 걸음 수 및 랩 기록을 초기화하시겠습니까?', () => {
+                if (liveTimerInterval) clearInterval(liveTimerInterval);
+                startTime = null;
+                finishTime = null;
+                laps = [];
+                lastLapseTotalSec = 0;
+                lastLapseTotalSteps = 0;
+
+                const dot = document.getElementById('timer-dot');
+                if (dot) dot.className = "w-1.5 h-1.5 rounded-full bg-slate-600";
+
+                const startInput = document.getElementById('start-steps-input');
+                const finishInput = document.getElementById('finish-steps-input');
+                if (startInput) startInput.value = '';
+                if (finishInput) finishInput.value = '';
+
+                document.getElementById('total-steps-val').innerText = '0 걸음';
+                document.getElementById('wrist-steps-val').innerText = '0 걸음';
+                document.getElementById('elapsed-time-val').innerText = '00초';
+
+                logs = logs.filter(l => l.id !== 'step_active_log');
+                saveStateToStorage();
+                renderLaps();
+                renderLogs();
+
+                showToast('타이머 및 걸음 수 측정이 초기화되었습니다.', 'info');
+            });
+        };
+
+        window.renderExercises = function() {
+            const container = document.getElementById('exercise-list');
+            if (!container) return;
+            container.innerHTML = '';
+
+            exercises.forEach((ex, index) => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-900/60 p-1.5 rounded-md border border-slate-800 space-y-1 cursor-grab active:cursor-grabbing hover:border-slate-700 transition duration-150 select-none";
+                card.setAttribute('draggable', 'true');
+                card.dataset.index = index;
+
+                card.ondragstart = (e) => {
+                    draggedItemIndex = index;
+                    card.classList.add('opacity-40');
+                    e.dataTransfer.effectAllowed = 'move';
+                };
+                card.ondragend = () => {
+                    card.classList.remove('opacity-40');
+                    draggedItemIndex = null;
+                };
+                card.ondragover = (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                };
+                card.ondrop = (e) => {
+                    e.preventDefault();
+                    if (draggedItemIndex !== null && draggedItemIndex !== index) {
+                        const movedItem = exercises.splice(draggedItemIndex, 1)[0];
+                        exercises.splice(index, 0, movedItem);
+                        renderExercises();
+                        saveStateToStorage();
+                    }
+                };
+
+                let btnHtml = ex.buttons.map(amt =>
+                    `<button onclick="addCount('${ex.id}', ${amt})"
+                        class="bg-indigo-950/80 hover:bg-indigo-900 text-indigo-200 border border-indigo-700/40 font-bold px-1.5 py-0.2 rounded transition text-[11px] active:scale-95">
+                        +${amt}
+                    </button>`
+                ).join('');
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-1">
+                        <div class="flex items-center gap-1">
+                            <span class="text-slate-600 hover:text-slate-400 cursor-grab p-0.5" title="드래그 이동">
+                                <i class="fa-solid fa-grip-vertical text-[10px]"></i>
+                            </span>
+                            <input type="text" value="${ex.name}" onchange="updateExerciseName('${ex.id}', this.value)"
+                                class="bg-slate-950 text-purple-300 font-bold text-xs px-1.5 py-0.2 rounded border border-slate-800 focus:outline-none focus:border-purple-500 transition w-32 sm:w-40"
+                                placeholder="운동 이름">
+                        </div>
+                        <button onclick="removeExercise('${ex.id}')" class="text-slate-500 hover:text-rose-400 text-[10px] p-0.5 transition flex items-center gap-0.5">
+                            <i class="fa-solid fa-xmark"></i> 삭제
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-1">
+                        <div class="flex items-center gap-1">
+                            ${btnHtml}
+                            <button onclick="resetCount('${ex.id}')" class="bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 px-1.5 py-0.2 rounded text-[10px] transition" title="초기화">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[11px] text-slate-300 font-medium whitespace-nowrap">
+                                누적 <strong class="text-purple-300 font-extrabold font-mono text-xs">${(ex.count || 0).toLocaleString()}</strong>회
+                            </span>
+                            <input type="number" min="0" value="0" 
+                                onfocus="if(this.value === '0' || this.value === 0) this.value = '';" 
+                                onblur="if(this.value.trim() === '') this.value = '0';" 
+                                onchange="submitAddedReps('${ex.id}', this)"
+                                onkeydown="if(event.key === 'Enter') { submitAddedReps('${ex.id}', this); this.blur(); }"
+                                class="w-14 bg-slate-950 border border-purple-500/40 rounded px-1 py-0.2 text-right text-purple-200 font-bold text-xs font-mono focus:outline-none focus:border-purple-400"
+                                placeholder="0">
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+
+            updateTopSummaryBanner();
+        };
+
+        window.submitAddedReps = function(id, inputEl) {
+            const val = parseInt(inputEl.value) || 0;
+            inputEl.value = '0';
+            if (val > 0) {
+                addCount(id, val);
+            }
+        };
+
+        function autoSyncExerciseLog(ex) {
+            const dateStr = formatDate(new Date());
+            const logId = 'ex_log_' + ex.id;
+            let existingIndex = logs.findIndex(l => l.id === logId);
+
+            if (ex.count > 0) {
+                const logText = `${ex.name}: ${dateStr} / 총 ${ex.count}회 누적 수행 완료`;
+                if (existingIndex !== -1) {
+                    logs[existingIndex].text = logText;
+                    logs[existingIndex].date = dateStr;
+                } else {
+                    logs.unshift({
+                        id: logId,
+                        type: 'workout',
+                        date: dateStr,
+                        text: logText
+                    });
+                }
+            } else {
+                if (existingIndex !== -1) {
+                    logs.splice(existingIndex, 1);
+                }
+            }
+
+            saveStateToStorage();
+            renderLogs();
+        }
+
+        window.addCount = function(id, amount) {
+            const ex = exercises.find(e => e.id === id);
+            if (ex) {
+                ex.count = (parseInt(ex.count) || 0) + amount;
+                renderExercises();
+                autoSyncExerciseLog(ex);
+                saveStateToStorage();
+            }
+        };
+
+        window.resetCount = function(id) {
+            const ex = exercises.find(e => e.id === id);
+            if (ex) {
+                ex.count = 0;
+                renderExercises();
+                autoSyncExerciseLog(ex);
+                saveStateToStorage();
+            }
+        };
+
+        window.updateExerciseName = function(id, newName) {
+            const ex = exercises.find(e => e.id === id);
+            if (ex) {
+                ex.name = newName.trim() || '운동';
+                autoSyncExerciseLog(ex);
+                saveStateToStorage();
+            }
+        };
+
+        window.addNewExercise = function() {
+            const newId = 'ex_' + Date.now();
+            exercises.push({
+                id: newId,
+                name: '새 운동',
+                count: 0,
+                buttons: [10, 20, 50]
+            });
+            renderExercises();
+            saveStateToStorage();
+            showToast('새 운동 항목이 하단에 추가되었습니다.', 'info');
+        };
+
+        window.removeExercise = function(id) {
+            if (exercises.length <= 1) {
+                showToast('최소 하나의 운동 카드가 필요합니다.', 'warning');
+                return;
+            }
+            showConfirmModal('선택한 운동 항목 및 해당 기록을 삭제하시겠습니까?', () => {
+                exercises = exercises.filter(e => e.id !== id);
+                logs = logs.filter(l => l.id !== 'ex_log_' + id);
+                saveStateToStorage();
+                renderExercises();
+                renderLogs();
+            });
+        };
+
+        function updateTopSummaryBanner() {
+            let totalSec = 0;
+            let totalSteps = 0;
+            let totalWorkoutReps = 0;
+
+            logs.forEach(l => {
+                if (l.type === 'steps') {
+                    if (l.seconds) totalSec += parseInt(l.seconds) || 0;
+                    if (l.steps) totalSteps += parseInt(l.steps) || 0;
+                }
+            });
+
+            exercises.forEach(e => {
+                totalWorkoutReps += (parseInt(e.count) || 0);
+            });
+
+            const timeEl = document.getElementById('top-total-time');
+            const stepsEl = document.getElementById('top-total-steps');
+            const repsEl = document.getElementById('top-total-reps');
+            const badgeEl = document.getElementById('total-summary-count-badge');
+
+            if (timeEl) timeEl.innerText = formatDuration(totalSec);
+            if (stepsEl) stepsEl.innerText = `${totalSteps.toLocaleString()} 걸음`;
+            if (repsEl) repsEl.innerText = `${totalWorkoutReps.toLocaleString()} 회`;
+            if (badgeEl) badgeEl.innerText = `총 ${logs.length}개 기록 항목`;
+
+            const breakdownContainer = document.getElementById('top-exercise-breakdown');
+            if (breakdownContainer) {
+                breakdownContainer.innerHTML = '';
+
+                if (exercises.length === 0) {
+                    breakdownContainer.innerHTML = '<span class="text-[10px] text-slate-500">등록된 운동 항목이 없습니다.</span>';
+                    return;
+                }
+
+                exercises.forEach(ex => {
+                    const countVal = parseInt(ex.count) || 0;
+                    const badge = document.createElement('div');
+                    badge.className = "bg-slate-900/90 border border-purple-500/30 text-[10px] px-2 py-0.2 rounded-full flex items-center gap-1 shadow-sm";
+                    badge.innerHTML = `
+                        <span class="text-slate-300 font-medium">${ex.name}</span>
+                        <span class="font-bold text-purple-300 font-mono">${countVal.toLocaleString()}회</span>
+                    `;
+                    breakdownContainer.appendChild(badge);
+                });
+            }
+        }
+
+        window.filterLogs = function(filterType) {
+            activeFilter = filterType;
+            ['all', 'steps', 'workout'].forEach(type => {
+                const btn = document.getElementById(`filter-${type}`);
+                if (btn) {
+                    if (type === filterType) {
+                        btn.className = "px-2 py-0.5 rounded bg-indigo-600 text-white font-medium transition";
+                    } else {
+                        btn.className = "px-2 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium transition";
+                    }
+                }
+            });
+            renderLogs();
+        };
+
+        window.renderLogs = function() {
+            const container = document.getElementById('history-logs');
+            if (!container) return;
+            container.innerHTML = '';
+
+            updateTopSummaryBanner();
+
+            const filtered = logs.filter(log => {
+                if (activeFilter === 'all') return true;
+                return log.type === activeFilter;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-2 text-slate-500 text-xs">
+                        저장되거나 입력된 운동 기록이 없습니다.
+                    </div>`;
+                return;
+            }
+
+            filtered.forEach(log => {
+                const item = document.createElement('div');
+                item.className = "bg-slate-900/80 p-1.5 rounded-md border border-slate-800 text-[11px] sm:text-xs flex justify-between items-center gap-2 hover:border-slate-700 transition";
+
+                const icon = log.type === 'steps'
+                    ? '<i class="fa-solid fa-stopwatch text-cyan-400 mr-1"></i>'
+                    : '<i class="fa-solid fa-dumbbell text-purple-400 mr-1"></i>';
+
+                item.innerHTML = `
+                    <div class="text-slate-200 font-mono tracking-tight break-all leading-tight">
+                        ${icon}${log.text}
+                    </div>
+                    <button onclick="deleteLog('${log.id}')" class="text-slate-500 hover:text-rose-400 transition p-0.5 shrink-0" title="삭제">
+                        <i class="fa-solid fa-trash-can text-[10px]"></i>
+                    </button>
+                `;
+                container.appendChild(item);
+            });
+        };
+
+        window.deleteLog = function(id) {
+            logs = logs.filter(l => l.id !== id && String(l.id) !== String(id));
+            saveStateToStorage();
+            renderLogs();
+        };
+
+        window.clearHistory = function() {
+            if (logs.length === 0) {
+                showToast('삭제할 운동 기록이 없습니다.', 'info');
+                return;
+            }
+            showConfirmModal('전체 운동 기록 및 저장된 데이터가 모두 삭제됩니다.<br>정말 삭제하시겠습니까?', () => {
+                logs = [];
+                exercises.forEach(e => e.count = 0);
+                renderExercises();
+                saveStateToStorage();
+                renderLogs();
+                showToast('전체 기록이 삭제되었습니다.', 'info');
+            });
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const sInput = document.getElementById('start-steps-input');
+            const fInput = document.getElementById('finish-steps-input');
+            const spmInput = document.getElementById('target-spm-input');
+
+            if (sInput) {
+                sInput.addEventListener('input', () => {
+                    updateLiveTimer();
+                    saveStateToStorage();
+                });
+            }
+            if (fInput) {
+                fInput.addEventListener('input', () => {
+                    updateLiveTimer();
+                    saveStateToStorage();
+                });
+            }
+            if (spmInput) {
+                spmInput.addEventListener('input', () => {
+                    updateLiveTimer();
+                    saveStateToStorage();
+                });
+            }
+        });
+
+        window.onload = function() {
+            renderExercises();
+            loadStateFromStorage();
+            updateLiveTimer();
+            renderLogs();
+        };
+    </script>
+</body>
+</html>
